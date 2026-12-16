@@ -1,0 +1,20 @@
+{
+  "name": "tracker-library",
+  "version": "1.0.0",
+  "description": "A TypeScript library for parsing and validating Tracker CSV records",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+"devDependencies": {
+  "@eslint/js": "^10.0.1",
+  "eslint": "^10.17.0",
+  "typescript": "^5.9.3",
+  "typescript-eslint": "^8.76.0",
+  "vitest": "^5.1.2"
+}
+}
