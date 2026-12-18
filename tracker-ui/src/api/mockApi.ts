@@ -1,7 +1,7 @@
 
 import type { TrackerRecord, Status } from '../types'
 
-let sampleRecords: TrackerRecord[] = Array.from(
+const sampleRecords: TrackerRecord[] = Array.from(
   { length: 23 },
   (_, index) => ({
     id: index + 1,
