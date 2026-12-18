@@ -1,0 +1,11 @@
+
+node_modules/
+dist/
+.env
+.env.local
+*.log
+
+tracker-ui/node_modules/
+tracker-ui/dist/
+tracker-ui/.env
+tracker-ui/.env.local
