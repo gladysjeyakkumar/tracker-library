@@ -1,0 +1,150 @@
+
+import type { TrackerRecord, Status } from '../types'
+
+let sampleRecords: TrackerRecord[] = Array.from(
+  { length: 23 },
+  (_, index) => ({
+    id: index + 1,
+    title: [
+      'Laptop Request',
+      'Software Installation',
+      'Network Access',
+      'Keyboard Replacement',
+      'Monitor Request',
+    ][index % 5],
+    description: `Sample tracker record ${index + 1}`,
+    owner: `Customer ${index + 1}`,
+    category: (['hardware', 'software', 'access', 'other'] as const)[index % 4],
+    status: (['new', 'in_review', 'approved', 'fulfilled', 'rejected'] as const)[index % 5],
+    updatedAt: `2026-12-${String(17 - (index % 10)).padStart(2, '0')}`,
+  })
+)
+
+interface GetRecordsParams {
+  search: string
+  status: string
+  category: string
+  page: number
+  limit: number
+  sort?: string
+}
+
+type EditableFields = Pick<
+  TrackerRecord,
+  'title' | 'description' | 'owner' | 'category'
+>
+
+export async function getRecords({
+  search,
+  status,
+  category,
+  page,
+  limit,
+  sort = 'updated-desc',
+}: GetRecordsParams) {
+  let filtered = [...sampleRecords]
+
+  if (search.trim()) {
+    const query = search.trim().toLowerCase()
+    filtered = filtered.filter((record) =>
+      record.title.toLowerCase().includes(query)
+    )
+  }
+
+  if (status !== 'All') {
+    filtered = filtered.filter((record) => record.status === status)
+  }
+
+  if (category !== 'All') {
+    filtered = filtered.filter((record) => record.category === category)
+  }
+
+  switch (sort) {
+    case 'updated-asc':
+      filtered.sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
+      break
+    case 'title-asc':
+      filtered.sort((a, b) => a.title.localeCompare(b.title))
+      break
+    case 'title-desc':
+      filtered.sort((a, b) => b.title.localeCompare(a.title))
+      break
+    case 'owner-asc':
+      filtered.sort((a, b) => a.owner.localeCompare(b.owner))
+      break
+    case 'owner-desc':
+      filtered.sort((a, b) => b.owner.localeCompare(a.owner))
+      break
+    default:
+      filtered.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  }
+
+  const total = filtered.length
+  const start = (page - 1) * limit
+
+  return {
+    records: filtered.slice(start, start + limit),
+    total,
+  }
+}
+
+export async function createRecord(
+  data: EditableFields
+): Promise<TrackerRecord> {
+  const newRecord: TrackerRecord = {
+    id: Math.max(0, ...sampleRecords.map((record) => record.id)) + 1,
+    ...data,
+    status: 'new',
+    updatedAt: new Date().toISOString().slice(0, 10),
+  }
+
+  sampleRecords.unshift(newRecord)
+  return newRecord
+}
+
+export async function updateRecord(
+  id: number,
+  changes: Partial<EditableFields>
+): Promise<TrackerRecord> {
+  const index = sampleRecords.findIndex((record) => record.id === id)
+
+  if (index === -1) {
+    throw new Error('Record not found')
+  }
+
+  sampleRecords[index] = {
+    ...sampleRecords[index],
+    ...changes,
+    updatedAt: new Date().toISOString().slice(0, 10),
+  }
+
+  return sampleRecords[index]
+}
+
+export async function moveRecord(
+  id: number,
+  newStatus: Status
+): Promise<TrackerRecord> {
+  const record = sampleRecords.find((item) => item.id === id)
+
+  if (!record) {
+    throw new Error('Record not found')
+  }
+
+  const allowedTransitions: Record<Status, Status[]> = {
+    new: ['in_review'],
+    in_review: ['approved', 'rejected'],
+    approved: ['fulfilled'],
+    fulfilled: [],
+    rejected: [],
+  }
+
+  if (!allowedTransitions[record.status].includes(newStatus)) {
+    throw new Error('That change is no longer allowed.')
+  }
+
+  record.status = newStatus
+  record.updatedAt = new Date().toISOString().slice(0, 10)
+
+  return record
+}
