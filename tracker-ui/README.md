@@ -1,72 +1,54 @@
+# Record Management UI
 
-# Tracker UI
-
-A React and TypeScript based record management application built using Vite.
-
-## Features
-
-- View records in a table.
-- Search records by title.
-- Filter records by status and category.
-- Sort records using six sorting options.
-- Navigate records using pagination.
-- Create new records.
-- Edit existing records.
-- Move records through workflow statuses.
-- Form validation.
-- Responsive user interface.
-
-## Technologies Used
-
-- React
-- TypeScript
-- Vite
-- CSS
-- Vitest
+A React and TypeScript application for viewing, creating, editing, and tracking records.
 
 ## Run it
 
-Install dependencies:
+Make sure Node.js is installed.
+
+Open the terminal inside the `tracker-ui` folder and run:
 
 ```bash
 npm install
-```
-
-Start development server:
-
-```bash
 npm run dev
 ```
 
-Run tests:
+Open the local URL displayed in the terminal.
 
-```bash
-npm test
-```
-
-Check TypeScript:
-
-```bash
-npx tsc --noEmit
-```
-
-Build the application:
+### Other commands
 
 ```bash
 npm run build
+npm run lint
+npm run test
 ```
+
+## Features
+
+- View records in a list.
+- Search and filter records.
+- Navigate between record pages.
+- Create new records.
+- View record details.
+- Edit existing records.
+- Update record status.
+- Handle loading, empty, and error states.
+- Display a not-found page for invalid routes.
 
 ## Decisions
 
-1. React functional components and hooks are used to manage application state.
-2. TypeScript interfaces are used to maintain type safety.
-3. Mock API functions are separated from UI components.
-4. Pagination, search, filtering and sorting are handled through the mock API.
-5. Form validation is performed before creating or updating records.
+- React Router is used to manage page navigation.
+- URL search parameters are used to maintain list filters.
+- TypeScript is used for type safety.
+- API functions are separated from UI components.
+- Vitest and React Testing Library are used for component testing.
 
 ## Known gaps
 
-- The application currently uses an in-memory mock API.
-- Records are not permanently stored after restarting the application.
-- A real backend API will be integrated in later stages.
-- Sorting options are currently implemented locally and need verification against the official API specification.
+- The current API uses mock data instead of a connected production backend.
+- Records may reset when the application is refreshed.
+- Authentication and user permissions are not implemented.
+
+## AI Usage
+
+See `AI_USAGE.md` for details about AI assistance during development.
