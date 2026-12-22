@@ -11,12 +11,20 @@ export type Status =
   | "fulfilled"
   | "rejected";
 
+// Existing CSV library record
 export interface TrackerRecord {
   title: string;
   description: string;
   owner: string;
   category: Category;
   status: Status;
+}
+
+// API product contract record
+export interface ApiRecord extends TrackerRecord {
+  id: number;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface Issue {
