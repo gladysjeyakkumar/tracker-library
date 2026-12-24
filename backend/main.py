@@ -249,10 +249,8 @@ async def unexpected_error_handler(
     response_model=HealthResponse,
 )
 def health() -> HealthResponse:
-
+    
     return HealthResponse(status="ok")
-
-
 # -----------------------------
 # CREATE RECORD
 # -----------------------------
