@@ -17,3 +17,6 @@ backend/**/*.py[cod]
 backend/.pytest_cache/
 backend/.mypy_cache/
 backend/.ruff_cache/
+# Local database backups
+backend/*.dump
+backend/migrations/versions/*.bak
