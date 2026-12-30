@@ -1,11 +1,23 @@
+
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
 import RecordDetailPage from './RecordDetailPage'
-import * as api from '../api/mockApi'
+import { getRecord, moveRecord, ApiError } from '../api/recordsApi'
 import type { TrackerRecord } from '../types'
+
+vi.mock('../api/recordsApi', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../api/recordsApi')>()
+
+  return {
+    ...actual,
+    getRecord: vi.fn(),
+    moveRecord: vi.fn(),
+  }
+})
 
 const mockRecord: TrackerRecord = {
   id: 1,
@@ -29,16 +41,16 @@ function renderPage() {
 
 describe('RecordDetailPage status conflict', () => {
   beforeEach(() => {
-    vi.restoreAllMocks()
+    vi.clearAllMocks()
   })
 
   it('shows an error when the status change is rejected with 409', async () => {
     const user = userEvent.setup()
 
-    vi.spyOn(api, 'getRecord').mockResolvedValue(mockRecord)
+    vi.mocked(getRecord).mockResolvedValue(mockRecord)
 
-    vi.spyOn(api, 'moveRecord').mockRejectedValue(
-      new api.ApiError('That change is no longer allowed.', 409),
+    vi.mocked(moveRecord).mockRejectedValue(
+      new ApiError('That change is no longer allowed.', 409),
     )
 
     renderPage()
@@ -51,7 +63,7 @@ describe('RecordDetailPage status conflict', () => {
       'That change is no longer allowed.',
     )
 
-    expect(api.moveRecord).toHaveBeenCalled()
-    expect(api.getRecord).toHaveBeenCalledTimes(2)
+    expect(moveRecord).toHaveBeenCalled()
+    expect(getRecord).toHaveBeenCalledTimes(2)
   })
 })

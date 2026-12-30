@@ -2,16 +2,18 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { TrackerRecord } from '../types'
-import { getRecords } from '../api/mockApi'
+import { getRecords, ApiError } from '../api/recordsApi'
+import { logout } from '../api/authApi'
 import PageLayout from '../components/PageLayout'
 
 function RecordsPage() {
   const [params, setParams] = useSearchParams()
 
   const [records, setRecords] = useState<TrackerRecord[]>([])
-  const [total, setTotal] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
+const [total, setTotal] = useState(0)
+const [loading, setLoading] = useState(true)
+const [error, setError] = useState('')
+const [retryCount, setRetryCount] = useState(0)
 
   const search = params.get('q') ?? ''
   const status = params.get('status') ?? 'All'
@@ -44,12 +46,12 @@ function RecordsPage() {
   useEffect(() => {
     let active = true
     setLoading(true)
-    setError(false)
+    setError('')
 
     getRecords({
       search,
-      status,
-      category,
+      status: status === 'All' ? '' : status as never,
+      category: category === 'All' ? '' : category as never,
       page,
       limit: 10,
       sort,
@@ -59,8 +61,20 @@ function RecordsPage() {
         setRecords(result.records)
         setTotal(result.total)
       })
-      .catch(() => {
-        if (active) setError(true)
+      .catch(err => {
+        if (!active) return
+
+        if (err instanceof ApiError && err.status === 401) {
+          logout()
+          setError('Your session has expired. Please sign in again.')
+          return
+        }
+
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : 'Could not load records.',
+        )
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -69,7 +83,7 @@ function RecordsPage() {
     return () => {
       active = false
     }
-  }, [search, status, category, page, sort])
+  }, [search, status, category, page, sort, retryCount])
 
   function updateFilter(key: string, value: string) {
     setParams(previous => {
@@ -86,6 +100,11 @@ function RecordsPage() {
     setParams({})
   }
 
+  function handleLogout() {
+    logout()
+    window.location.assign('/login')
+  }
+
   const hasFilters = Boolean(search) ||
     status !== 'All' || category !== 'All'
 
@@ -97,7 +116,13 @@ function RecordsPage() {
     <PageLayout>
       <header className="page-header">
         <h1>Records</h1>
-        <Link to="/records/new">New record</Link>
+        <div>
+          <Link to="/records/new">New record</Link>
+          {' '}
+          <button type="button" onClick={handleLogout}>
+            Sign out
+          </button>
+        </div>
       </header>
 
       <section className="filters" aria-label="Record filters">
@@ -113,8 +138,10 @@ function RecordsPage() {
 
         <label>
           Status
-          <select value={status}
-            onChange={event => updateFilter('status', event.target.value)}>
+          <select
+            value={status}
+            onChange={event => updateFilter('status', event.target.value)}
+          >
             <option value="All">All</option>
             <option value="new">New</option>
             <option value="in_review">In review</option>
@@ -126,8 +153,10 @@ function RecordsPage() {
 
         <label>
           Category
-          <select value={category}
-            onChange={event => updateFilter('category', event.target.value)}>
+          <select
+            value={category}
+            onChange={event => updateFilter('category', event.target.value)}
+          >
             <option value="All">All</option>
             <option value="hardware">Hardware</option>
             <option value="software">Software</option>
@@ -138,8 +167,10 @@ function RecordsPage() {
 
         <label>
           Sort by
-          <select value={sort}
-            onChange={event => updateFilter('sort', event.target.value)}>
+          <select
+            value={sort}
+            onChange={event => updateFilter('sort', event.target.value)}
+          >
             <option value="updated-desc">Recently updated</option>
             <option value="updated-asc">Oldest updated</option>
             <option value="title-asc">Title A-Z</option>
@@ -160,11 +191,17 @@ function RecordsPage() {
 
       {error && (
         <div>
-          <p role="alert">Could not load records.</p>
-          <button type="button"
-            onClick={() => setParams(new URLSearchParams(params))}>
-            Retry
-          </button>
+          <p role="alert">{error}</p>
+          {error.includes('session has expired') ? (
+            <Link to="/login">Sign in</Link>
+          ) : (
+            <button
+  type="button"
+  onClick={() => setRetryCount(count => count + 1)}
+>
+  Retry
+</button>
+          )}
         </div>
       )}
 
@@ -209,15 +246,19 @@ function RecordsPage() {
           <div className="pagination">
             <p>Showing {first}-{last} of {total}</p>
 
-            <button disabled={page <= 1}
-              onClick={() => updateFilter('page', String(page - 1))}>
+            <button
+              disabled={page <= 1}
+              onClick={() => updateFilter('page', String(page - 1))}
+            >
               Previous
             </button>
 
             <span>Page {page} of {totalPages}</span>
 
-            <button disabled={page >= totalPages}
-              onClick={() => updateFilter('page', String(page + 1))}>
+            <button
+              disabled={page >= totalPages}
+              onClick={() => updateFilter('page', String(page + 1))}
+            >
               Next
             </button>
           </div>

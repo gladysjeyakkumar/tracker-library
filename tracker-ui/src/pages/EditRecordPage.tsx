@@ -1,7 +1,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { getRecord, updateRecord, ApiError } from '../api/mockApi'
+import { getRecord, updateRecord, ApiError } from '../api/recordsApi'
 import type { Category, TrackerRecord } from '../types'
 import PageLayout from '../components/PageLayout'
 
@@ -13,7 +13,6 @@ function EditRecordPage() {
   const [record, setRecord] = useState<TrackerRecord | null>(null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [owner, setOwner] = useState('')
   const [category, setCategory] = useState<Category>('hardware')
 
   const [error, setError] = useState('')
@@ -32,7 +31,6 @@ function EditRecordPage() {
         setRecord(data)
         setTitle(data.title)
         setDescription(data.description)
-        setOwner(data.owner)
         setCategory(data.category)
       } catch {
         if (active) setError('Could not load record.')
@@ -60,11 +58,6 @@ function EditRecordPage() {
       return false
     }
 
-    if (!owner.trim() || owner.trim().length > 80) {
-      setError('Owner must be between 1 and 80 characters.')
-      return false
-    }
-
     return true
   }
 
@@ -80,7 +73,6 @@ function EditRecordPage() {
       const updated = await updateRecord(record.id, {
         title: title.trim(),
         description: description.trim(),
-        owner: owner.trim(),
         category,
       })
 
@@ -91,7 +83,9 @@ function EditRecordPage() {
       setError(
         err instanceof ApiError && err.status === 404
           ? 'Record not found.'
-          : 'Could not update record.'
+          : err instanceof ApiError
+            ? err.message
+            : 'Could not update record.',
       )
     } finally {
       setSaving(false)
@@ -129,28 +123,21 @@ function EditRecordPage() {
           ref={titleRef}
           id="title"
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(event) => setTitle(event.target.value)}
         />
 
         <label htmlFor="description">Description</label>
         <textarea
           id="description"
           value={description}
-          onChange={(e) => setDescription(e.target.value)}
-        />
-
-        <label htmlFor="owner">Owner</label>
-        <input
-          id="owner"
-          value={owner}
-          onChange={(e) => setOwner(e.target.value)}
+          onChange={(event) => setDescription(event.target.value)}
         />
 
         <label htmlFor="category">Category</label>
         <select
           id="category"
           value={category}
-          onChange={(e) => setCategory(e.target.value as Category)}
+          onChange={(event) => setCategory(event.target.value as Category)}
         >
           <option value="hardware">Hardware</option>
           <option value="software">Software</option>

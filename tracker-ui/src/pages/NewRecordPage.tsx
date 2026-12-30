@@ -1,6 +1,7 @@
+
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { createRecord } from '../api/mockApi'
+import { createRecord, ApiError } from '../api/recordsApi'
 import type { Category } from '../types'
 import PageLayout from '../components/PageLayout'
 
@@ -10,7 +11,6 @@ function NewRecordPage() {
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [owner, setOwner] = useState('')
   const [category, setCategory] = useState<Category>('hardware')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -21,7 +21,6 @@ function NewRecordPage() {
 
     const cleanTitle = title.trim()
     const cleanDescription = description.trim()
-    const cleanOwner = owner.trim()
 
     if (cleanTitle.length < 3 || cleanTitle.length > 120) {
       setError('Title must be between 3 and 120 characters.')
@@ -34,26 +33,24 @@ function NewRecordPage() {
       return
     }
 
-    if (!cleanOwner || cleanOwner.length > 80) {
-      setError('Owner must be between 1 and 80 characters.')
-      return
-    }
-
     setSaving(true)
 
     try {
       const created = await createRecord({
         title: cleanTitle,
         description: cleanDescription,
-        owner: cleanOwner,
         category,
       })
 
       navigate(`/records/${created.id}`, {
         state: { message: 'Record created' },
       })
-    } catch {
-      setError('Could not create record.')
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : 'Could not create record.',
+      )
     } finally {
       setSaving(false)
     }
@@ -82,15 +79,6 @@ function NewRecordPage() {
             id="description"
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-          />
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="owner">Owner</label>
-          <input
-            id="owner"
-            value={owner}
-            onChange={(event) => setOwner(event.target.value)}
           />
         </div>
 

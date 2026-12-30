@@ -16,6 +16,7 @@ from argon2.exceptions import (
 )
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -42,6 +43,7 @@ ALGORITHM = "HS256"
 TOKEN_EXPIRE_SECONDS = 900
 
 password_hasher = PasswordHasher()
+bearer_scheme = HTTPBearer(auto_error=False)
 
 Category = Literal["hardware", "software", "access", "other"]
 Status = Literal["new", "in_review", "approved", "fulfilled", "rejected"]
@@ -308,15 +310,13 @@ def load_record(
 
 
 def get_current_user(
-    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> User:
-    authorization = request.headers.get("Authorization", "")
-
-    if not authorization.startswith("Bearer "):
+    if credentials is None:
         unauthorized()
 
-    token = authorization[7:].strip()
+    token = credentials.credentials.strip()
 
     if not token:
         unauthorized()
@@ -344,9 +344,7 @@ def get_current_user(
     if user is None:
         unauthorized()
 
-    # Role is deliberately read from the database on every request.
     return user
-
 
 def require_admin(
     current_user: User = Depends(get_current_user),
@@ -529,9 +527,21 @@ async def general_exception_handler(request, exc):
 
 
 @app.get("/health")
-def health():
-    return {"status": "ok"}
-
+def health(db: Session = Depends(get_db)):
+    try:
+        db.execute(select(1))
+        return {
+            "status": "ok",
+            "database": "ok",
+        }
+    except SQLAlchemyError:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "unavailable",
+                "database": "down",
+            },
+        )
 
 # -------------------------
 # Authentication endpoints

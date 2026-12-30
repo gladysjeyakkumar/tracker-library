@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ChangeEvent } from 'react'
 import {
   Link,
   useLocation,
@@ -9,7 +9,7 @@ import {
   getRecord,
   moveRecord,
   ApiError,
-} from '../api/mockApi'
+} from '../api/recordsApi'
 import type { TrackerRecord, Status } from '../types'
 import PageLayout from '../components/PageLayout'
 
@@ -19,6 +19,7 @@ function RecordDetailPage() {
 
   const [record, setRecord] = useState<TrackerRecord | null>(null)
   const [loading, setLoading] = useState(true)
+  const [updating, setUpdating] = useState(false)
   const [error, setError] = useState('')
 
   const message = (
@@ -29,13 +30,27 @@ function RecordDetailPage() {
     let active = true
 
     async function loadRecord() {
+      setLoading(true)
+      setError('')
+
       try {
         const data = await getRecord(Number(id))
-        if (active) setRecord(data)
-      } catch {
-        if (active) setError('Could not load record.')
+
+        if (active) {
+          setRecord(data)
+        }
+      } catch (err) {
+        if (active) {
+          setError(
+            err instanceof ApiError
+              ? err.message
+              : 'Could not load record.',
+          )
+        }
       } finally {
-        if (active) setLoading(false)
+        if (active) {
+          setLoading(false)
+        }
       }
     }
 
@@ -47,29 +62,33 @@ function RecordDetailPage() {
   }, [id])
 
   async function handleStatusChange(
-    event: React.ChangeEvent<HTMLSelectElement>
+    event: ChangeEvent<HTMLSelectElement>,
   ) {
-    if (!record) return
+    if (!record || updating) return
 
     const newStatus = event.target.value as Status
 
+    setUpdating(true)
+    setError('')
+
     try {
-      setError('')
       const updated = await moveRecord(record.id, newStatus)
       setRecord(updated)
     } catch (err) {
       setError(
         err instanceof ApiError
           ? err.message
-          : 'Could not update status.'
+          : 'Could not update status.',
       )
 
       try {
         const latest = await getRecord(record.id)
         setRecord(latest)
       } catch {
-        setError('Could not refresh record.')
+        // Keep the original update error visible.
       }
+    } finally {
+      setUpdating(false)
     }
   }
 
@@ -86,7 +105,7 @@ function RecordDetailPage() {
     return (
       <PageLayout>
         <h1>Record not found</h1>
-        <p role="alert">{error}</p>
+        <p role="alert">{error || 'Record could not be found.'}</p>
         <Link to="/records">Back to records</Link>
       </PageLayout>
     )
@@ -101,20 +120,41 @@ function RecordDetailPage() {
 
       <div className="details-card">
         <h2>{record.title}</h2>
-        <p><strong>Description:</strong> {record.description || 'No description'}</p>
-        <p><strong>Owner:</strong> {record.owner}</p>
-        <p><strong>Category:</strong> {record.category}</p>
-        <p><strong>Status:</strong> {record.status}</p>
-        <p><strong>Updated:</strong> {record.updatedAt}</p>
-        <p><strong>ID:</strong> {record.id}</p>
+
+        <p>
+          <strong>Description:</strong>{' '}
+          {record.description || 'No description'}
+        </p>
+
+        <p>
+          <strong>Owner:</strong> {record.owner}
+        </p>
+
+        <p>
+          <strong>Category:</strong> {record.category}
+        </p>
+
+        <p>
+          <strong>Status:</strong> {record.status}
+        </p>
+
+        <p>
+          <strong>Updated:</strong> {record.updatedAt}
+        </p>
+
+        <p>
+          <strong>ID:</strong> {record.id}
+        </p>
       </div>
 
       <div className="form-group">
         <label htmlFor="status">Change status</label>
+
         <select
           id="status"
           value={record.status}
           onChange={handleStatusChange}
+          disabled={updating}
         >
           <option value="new">New</option>
           <option value="in_review">In review</option>
@@ -122,6 +162,8 @@ function RecordDetailPage() {
           <option value="fulfilled">Fulfilled</option>
           <option value="rejected">Rejected</option>
         </select>
+
+        {updating && <p role="status">Updating status...</p>}
       </div>
 
       <p>

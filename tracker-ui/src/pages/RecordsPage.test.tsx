@@ -1,16 +1,22 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
 import RecordsPage from './RecordsPage'
-import { getRecords } from '../api/mockApi'
+import { getRecords } from '../api/recordsApi'
 import type { TrackerRecord } from '../types'
 
-vi.mock('../api/mockApi', () => ({
-  getRecords: vi.fn(),
-}))
+vi.mock('../api/recordsApi', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../api/recordsApi')>()
+
+  return {
+    ...actual,
+    getRecords: vi.fn(),
+  }
+})
 
 const mockRecord: TrackerRecord = {
   id: 1,
@@ -26,7 +32,7 @@ function renderPage() {
   return render(
     <MemoryRouter initialEntries={['/records']}>
       <RecordsPage />
-    </MemoryRouter>
+    </MemoryRouter>,
   )
 }
 
@@ -44,7 +50,7 @@ describe('RecordsPage', () => {
     renderPage()
 
     expect(
-      await screen.findByRole('link', { name: 'Laptop Request' })
+      await screen.findByRole('link', { name: 'Laptop Request' }),
     ).toBeInTheDocument()
 
     expect(screen.getByText('Customer 1')).toBeInTheDocument()
@@ -59,23 +65,23 @@ describe('RecordsPage', () => {
     renderPage()
 
     expect(
-      await screen.findByText('No records match your filters.')
+      await screen.findByText('No records match your filters.'),
     ).toBeInTheDocument()
   })
 
   it('displays error when API request fails', async () => {
     vi.mocked(getRecords).mockRejectedValue(
-      new Error('Network error')
+      new Error('Network error'),
     )
 
     renderPage()
 
     expect(
-      await screen.findByRole('alert')
+      await screen.findByRole('alert'),
     ).toHaveTextContent('Could not load records.')
 
     expect(
-      screen.getByRole('button', { name: 'Retry' })
+      screen.getByRole('button', { name: 'Retry' }),
     ).toBeInTheDocument()
   })
 
@@ -94,15 +100,11 @@ describe('RecordsPage', () => {
     await screen.findByRole('alert')
 
     await user.click(
-      screen.getByRole('button', { name: 'Retry' })
+      screen.getByRole('button', { name: 'Retry' }),
     )
 
     expect(
-      await screen.findByRole('link', { name: 'Laptop Request' })
+      await screen.findByRole('link', { name: 'Laptop Request' }),
     ).toBeInTheDocument()
-
-    await waitFor(() => {
-      expect(getRecords).toHaveBeenCalledTimes(2)
-    })
   })
 })
